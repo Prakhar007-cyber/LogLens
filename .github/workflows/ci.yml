@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  engine:
+    name: engine (${{ matrix.name }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: gcc release, cc: gcc, cxx: g++, build: Release, sanitize: "" }
+          - { name: clang release, cc: clang, cxx: clang++, build: Release, sanitize: "" }
+          - { name: asan+ubsan, cc: clang, cxx: clang++, build: Debug, sanitize: "address;undefined" }
+          - { name: tsan, cc: clang, cxx: clang++, build: Debug, sanitize: "thread" }
+    env:
+      CC: ${{ matrix.cc }}
+      CXX: ${{ matrix.cxx }}
+      ASAN_OPTIONS: detect_leaks=1:abort_on_error=1
+      UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
+      TSAN_OPTIONS: halt_on_error=1:second_deadlock_stack=1
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build
+      # TSan's shadow memory layout breaks with the high ASLR entropy that
+      # recent Ubuntu kernels use ("unexpected memory mapping").
+      - if: matrix.sanitize == 'thread'
+        run: sudo sysctl vm.mmap_rnd_bits=28
+      - name: Configure
+        run: >
+          cmake -S engine -B engine/build -G Ninja
+          -DCMAKE_BUILD_TYPE=${{ matrix.build }}
+          -DLOGLENS_WERROR=ON
+          -DLOGLENS_BUILD_BENCH=${{ matrix.sanitize == '' && 'ON' || 'OFF' }}
+          -DLOGLENS_SANITIZE="${{ matrix.sanitize }}"
+      - run: cmake --build engine/build
+      # Concurrency tests run several times: races are probabilistic.
+      - run: ctest --test-dir engine/build --output-on-failure --repeat until-fail:3
+      - if: matrix.name == 'gcc release'
+        uses: actions/upload-artifact@v4
+        with: { name: engine-bin, path: engine/build/loglens-engine }
+
+  gateway:
+    runs-on: ubuntu-24.04
+    needs: engine # runs the protocol integration test against the real binary
+    defaults: { run: { working-directory: gateway } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: gateway/package-lock.json }
+      - uses: actions/download-artifact@v4
+        with: { name: engine-bin, path: engine-bin }
+      - run: chmod +x ../engine-bin/loglens-engine
+        working-directory: gateway
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+        env: { LOGLENS_ENGINE_BIN: "${{ github.workspace }}/engine-bin/loglens-engine" }
+      - run: npm run build
+
+  web:
+    runs-on: ubuntu-24.04
+    defaults: { run: { working-directory: web } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  docker:
+    runs-on: ubuntu-24.04
+    needs: [engine, gateway, web]
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose -f deploy/docker-compose.yml build
