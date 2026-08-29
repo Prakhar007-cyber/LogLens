@@ -1,0 +1,58 @@
+# Full stack: docker compose -f deploy/docker-compose.yml up --build
+# Then open http://localhost:3000 and register an account.
+name: loglens
+
+services:
+  engine:
+    build: { context: .., dockerfile: deploy/engine.Dockerfile }
+    environment:
+      LOGLENS_FSYNC: always
+      LOGLENS_MEMTABLE_MB: "64"
+    volumes: [engine-data:/data]
+    ports: ["9464:9464"] # Prometheus /metrics
+    stop_grace_period: 30s # time to flush the memtable on SIGTERM
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: loglens
+      POSTGRES_PASSWORD: loglens
+      POSTGRES_DB: loglens
+    volumes: [pg-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U loglens"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+  gateway:
+    build: { context: .., dockerfile: deploy/gateway.Dockerfile }
+    environment:
+      DATABASE_URL: postgres://loglens:loglens@postgres:5432/loglens
+      REDIS_URL: redis://redis:6379
+      ENGINE_HOST: engine
+      ENGINE_PORT: "7070"
+      # Local-only default. Set a real secret for anything shared:
+      #   JWT_SECRET=$(openssl rand -base64 48) docker compose up
+      JWT_SECRET: ${JWT_SECRET:-local-dev-secret-change-me-0123456789abcdef}
+      CORS_ORIGIN: http://localhost:3000
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      engine: { condition: service_healthy }
+    ports: ["8080:8080"]
+
+  web:
+    build: { context: .., dockerfile: deploy/web.Dockerfile }
+    depends_on: [gateway]
+    ports: ["3000:80"]
+
+volumes:
+  engine-data:
+  pg-data:
