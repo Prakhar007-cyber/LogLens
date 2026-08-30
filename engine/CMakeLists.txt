@@ -40,13 +40,52 @@ endif()
 
 find_package(Threads REQUIRED)
 
+include(FetchContent)
+FetchContent_Declare(
+  nlohmann_json
+  URL https://github.com/nlohmann/json/releases/download/v3.11.3/json.tar.xz
+  DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+)
+FetchContent_MakeAvailable(nlohmann_json)
+
 add_library(loglens_core
-  src/log_entry.cpp
-  src/tokenizer.cpp
+  src/codec.cpp
+  src/engine.cpp
   src/inverted_index.cpp
+  src/io.cpp
+  src/log_entry.cpp
+  src/query_parser.cpp
+  src/search.cpp
+  src/segment.cpp
+  src/tokenizer.cpp
+  src/wal.cpp
 )
 target_include_directories(loglens_core PUBLIC include)
 target_link_libraries(loglens_core PUBLIC Threads::Threads PRIVATE loglens_options)
+
+# Networking (protocol, server, client) is a separate library so the core
+# can be embedded and tested without sockets.
+add_library(loglens_net
+  src/client.cpp
+  src/net.cpp
+  src/protocol.cpp
+  src/server.cpp
+)
+target_link_libraries(loglens_net PUBLIC loglens_core nlohmann_json::nlohmann_json PRIVATE loglens_options)
+if(WIN32)
+  target_link_libraries(loglens_net PUBLIC ws2_32)
+endif()
+
+add_executable(loglens-engine src/main.cpp)
+target_link_libraries(loglens-engine PRIVATE loglens_net loglens_options)
+
+add_executable(loglens-loadgen tools/loadgen.cpp)
+target_link_libraries(loglens-loadgen PRIVATE loglens_net loglens_options)
+
+add_executable(loglens-benchtool tools/benchtool.cpp)
+target_link_libraries(loglens-benchtool PRIVATE loglens_core loglens_options)
+
+install(TARGETS loglens-engine loglens-loadgen loglens-benchtool RUNTIME DESTINATION bin)
 
 if(LOGLENS_BUILD_TESTS)
   enable_testing()
