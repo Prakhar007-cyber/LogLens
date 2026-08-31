@@ -29,7 +29,7 @@ std::vector<LogEntry> make_entries(std::size_t n, std::uint64_t seed) {
             msg += ' ';
         }
         msg += "req_id=" + std::to_string(rng() % 100000);
-        out.push_back(LogEntry{static_cast<std::int64_t>(i), static_cast<Level>(rng() % kLevelCount),
+        out.push_back(LogEntry{static_cast<std::int64_t>(i), static_cast<Level>(rng() % kLevelCount), "p1",
                                "svc" + std::to_string(rng() % 8), std::move(msg)});
     }
     return out;
