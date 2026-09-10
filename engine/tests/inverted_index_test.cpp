@@ -14,7 +14,7 @@ using loglens::PostingList;
 
 namespace {
 LogEntry entry(std::int64_t ts, Level lvl, std::string svc, std::string msg) {
-    return LogEntry{ts, lvl, std::move(svc), std::move(msg)};
+    return LogEntry{ts, lvl, "p1", std::move(svc), std::move(msg)};
 }
 }  // namespace
 
