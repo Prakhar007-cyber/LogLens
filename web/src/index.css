@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* shadcn-style design tokens. One dark theme tuned for reading logs:
+   low-glare background, high-contrast mono text, level colours that stay
+   distinguishable for common colour-vision deficiencies. */
+@theme {
+  --color-background: oklch(0.16 0.01 265);
+  --color-foreground: oklch(0.96 0.005 265);
+  --color-card: oklch(0.2 0.012 265);
+  --color-card-foreground: oklch(0.96 0.005 265);
+  --color-popover: oklch(0.21 0.014 265);
+  --color-popover-foreground: oklch(0.96 0.005 265);
+  --color-primary: oklch(0.58 0.2 275);
+  --color-primary-foreground: oklch(0.99 0 0);
+  --color-secondary: oklch(0.26 0.015 265);
+  --color-secondary-foreground: oklch(0.94 0.005 265);
+  --color-muted: oklch(0.24 0.012 265);
+  --color-muted-foreground: oklch(0.7 0.015 265);
+  --color-accent: oklch(0.28 0.02 270);
+  --color-accent-foreground: oklch(0.97 0 0);
+  --color-destructive: oklch(0.62 0.21 25);
+  --color-destructive-foreground: oklch(0.99 0 0);
+  --color-border: oklch(0.3 0.015 265);
+  --color-input: oklch(0.32 0.015 265);
+  --color-ring: oklch(0.62 0.19 275);
+
+  --color-level-trace: oklch(0.62 0.02 265);
+  --color-level-debug: oklch(0.7 0.1 230);
+  --color-level-info: oklch(0.74 0.13 160);
+  --color-level-warn: oklch(0.8 0.15 80);
+  --color-level-error: oklch(0.68 0.2 30);
+  --color-level-fatal: oklch(0.66 0.24 350);
+
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html,
+  body,
+  #root {
+    @apply h-full;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+  ::selection {
+    background: oklch(0.58 0.2 275 / 0.4);
+  }
+}
