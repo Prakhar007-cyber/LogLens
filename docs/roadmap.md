@@ -4,7 +4,7 @@ Each milestone ends with a runnable verification step.
 
 | #  | Milestone                                   | Status      |
 |----|---------------------------------------------|-------------|
-| 1  | Engine skeleton, tokenizer, in-memory index, tests | in progress |
+| 1  | Engine skeleton, tokenizer, in-memory index, tests | done        |
 | 2  | Write-ahead log + crash recovery            | todo        |
 | 3  | Immutable segments + background merge       | todo        |
 | 4  | Query language (term, AND/OR/NOT, fields, time range, top-K) | todo |
