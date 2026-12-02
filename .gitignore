@@ -1,0 +1,30 @@
+# build outputs
+build/
+build-*/
+out/
+cmake-build-*/
+*.o
+*.obj
+*.exe
+
+# node
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# env / secrets
+.env
+.env.*
+!.env.example
+
+# editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# runtime data
+data/
+*.wal
+*.seg
